@@ -1,0 +1,378 @@
+======================================================================
+ RESTAURANT MANAGEMENT SYSTEM (RESTAURANT MGM)
+ System details and user guide
+======================================================================
+Group SV_15, SETEC Institute, MIS Year 3, System Analysis
+Von Phanuth, Wath Savin, Chea Kimky, Vann Borey, Sok Somnang
+
+CONTENTS
+  1. What the system is
+  2. Start and stop
+  3. Sign in and demo accounts
+  4. What each role can do
+  5. SAMPLE: one table from order to payment
+  6. More samples
+  7. The 10 modules
+  8. Important rules
+  9. Sample menu
+ 10. Technical details
+ 11. Problems and solutions
+ 12. Limits
+
+
+----------------------------------------------------------------------
+1. WHAT THE SYSTEM IS
+----------------------------------------------------------------------
+A web application that runs a whole restaurant in one place. Staff use
+it in a browser on a computer, tablet or phone.
+
+  Guest orders -> Kitchen cooks -> Waiter serves -> Cashier takes money
+                      |                                  |
+              stock goes down                     reports go up
+
+Prices are in USD, with the KHR amount shown beside them.
+
+
+----------------------------------------------------------------------
+2. START AND STOP
+----------------------------------------------------------------------
+1. Open Docker Desktop and wait until it is running.
+2. Open Command Prompt and type:
+
+     cd /d D:\School\SA-II\restaurant-mgm
+     docker compose up -d --wait
+
+3. Open this address in a browser:
+
+     http://localhost:8080
+
+Stop the system (your data is kept):
+
+     docker compose down
+
+WARNING: "docker compose down -v" deletes ALL data and backups.
+
+Pages for guests (no staff account needed):
+  http://localhost:8080/order-online    Takeaway and delivery orders
+  http://localhost:8080/reserve         Book a table
+  http://localhost:8080/account         Customer account
+
+
+----------------------------------------------------------------------
+3. SIGN IN AND DEMO ACCOUNTS
+----------------------------------------------------------------------
+With PIN:       choose your name, type the PIN, press "Sign in".
+With password:  choose "Password", type username and password.
+
+  Role      Username    Password        PIN
+  --------  ----------  --------------  -------
+  Admin     admin       Admin@2026      900100
+  Manager   manager     Manager@2026    2580
+  Cashier   cashier     Cashier@2026    3690
+  Waiter    waiter      Waiter@2026     1470
+  Waiter    waiter2     Waiter@2026     1590
+  Chef      chef        Chef@2026       4560
+  Bar       bar         Chef@2026       7410
+  Customer  012345678   Customer@2026   (none, sign in at /account)
+
+After 5 wrong attempts the account is locked for 15 minutes. An Admin
+can unlock it: Security > Users > Unlock.
+
+These accounts are for the demo only. Change every password and PIN
+before real use.
+
+
+----------------------------------------------------------------------
+4. WHAT EACH ROLE CAN DO
+----------------------------------------------------------------------
+ADMIN / OWNER  Everything: users, permissions, settings, payroll.
+MANAGER        Daily operation: menu, stock, staff, promotions, reports.
+               Approves sensitive actions with a PIN.
+               Can see payroll and settings but not change them.
+CASHIER        Bills, payments, cash drawer, orders, customers.
+WAITER         Tables, orders, reservations, delivery.
+CHEF           Kitchen display only.
+CUSTOMER       Own points, reservations and order history.
+
+Each person sees only the menus they are allowed to use. An Admin can
+change this in Security > Permissions.
+
+
+----------------------------------------------------------------------
+5. SAMPLE: ONE TABLE FROM ORDER TO PAYMENT
+----------------------------------------------------------------------
+To show two roles at once, use two different browsers, or one normal
+window and one private window.
+
+STEP 1 - CASHIER opens the drawer
+  Sign in as cashier (PIN 3690).
+  Billing > Open shift. Type Cash in USD: 50, Cash in KHR: 100000.
+  Press "Open shift".
+
+STEP 2 - WAITER takes the order
+  Sign in as waiter (PIN 1470).
+  Tables > press T01 > Guests: 2 > "Seat guests".
+  Press Fish Amok, choose the spicy level, press "Add".
+  Add Fried Rice (normal size) and Green Papaya Salad.
+  Press "Send to kitchen".
+  Result: T01 becomes Occupied and stock is deducted by recipe.
+
+STEP 3 - CHEF cooks
+  Sign in as chef (PIN 4560).
+  Press "Start" on each dish, then "Ready" when it is cooked.
+  Result: the waiter gets an alert.
+
+STEP 4 - WAITER serves
+  Open T01, press "Served" on each dish.
+  Press "Ask for the bill".
+  Result: T01 becomes Waiting for Bill.
+
+STEP 5 - CASHIER takes the payment
+  Billing > choose Table T01 > "Calculate bill" > "Issue bill".
+
+     Fish Amok                  $6.50
+     Fried Rice                 $4.00
+     Green Papaya Salad         $3.50
+     --------------------------------
+     Subtotal                  $14.00
+     Service charge 10%         $1.40
+     VAT 10%  (on $15.40)       $1.54
+     --------------------------------
+     TOTAL                     $16.94
+     In riel at 4,100          69,500 KHR
+
+  Choose Cash, press $20, then press "Record".
+  Change to give: $3 + 200 KHR.
+  Print the receipt on 80 mm or 58 mm paper.
+
+STEP 6 - WAITER prepares the table again
+  Press T01 > "Cleaning done, table is ready".
+
+STEP 7 - ADMIN checks the result
+  Sign in as admin (PIN 900100). See the sale in Dashboard and Reports,
+  and who did what in Security > Audit log.
+
+
+----------------------------------------------------------------------
+6. MORE SAMPLES
+----------------------------------------------------------------------
+REMOVE A DISH ALREADY SENT TO THE KITCHEN
+  Open the order > "Remove" > type the reason > choose the manager >
+  manager types PIN 2580. The approval is saved in the audit log.
+
+MOVE GUESTS TO ANOTHER TABLE
+  Open the order > "Move table" > choose a free table.
+
+MERGE OR SPLIT TABLES
+  Merge: press a free table > "Merge other tables into ..." > choose
+  tables > "Merge". Do this before seating the guests.
+  Split: press the main table while it has no order > "Split off ...".
+
+SPLIT ONE BILL BETWEEN GUESTS
+  On the bill choose "Equal parts" or "By item", then "Calculate bill".
+  Each part is paid separately.
+
+PAY PART IN CASH AND PART BY KHQR
+  Choose Cash, type the cash amount, press "Record".
+  Choose KHQR (Bakong) for the rest, press "Show QR code".
+  Check the money in the restaurant's bank app, THEN press
+  "Money received".
+
+USE A COUPON
+  On the bill type WELCOME10 (10% off from $15), then "Calculate bill".
+
+REFUND
+  Billing > Invoices > open the invoice > "Refund" > reason and
+  manager PIN.
+
+GUEST ORDERS BY QR CODE
+  Tables > "Table QR cards" > choose a table > "Print card".
+  The guest scans it and orders. The waiter opens the table and presses
+  "Approve and send". Phones can use it only after network access is set
+  up (see README.md, "Use on tablets and phones").
+
+TAKEAWAY OR DELIVERY
+  Orders > "New takeaway or delivery" > fill in > "Start order".
+  Follow riders and delivery status in Delivery.
+
+RESERVATION
+  Reservations > "New reservation". When the guests arrive press "Seat".
+  Website bookings wait as Pending until staff press "Confirm".
+
+BUY AND RECEIVE STOCK
+  Inventory > Purchases > "New purchase order" > add lines > order.
+  When goods arrive: "Receive", type expiry dates, "Receive goods".
+
+COUNT STOCK OR RECORD A LOSS
+  Inventory > "Stock take" or "Record loss".
+
+ATTENDANCE AND PAYROLL
+  Every staff member: My work > "Check in" and "Check out".
+  Admin: Staff > Payroll > choose month > "Calculate payroll" >
+  "Adjust" for bonus or deductions > "Finalize" > "Payslip" (PDF).
+
+EXPORT A REPORT
+  Reports > choose report and dates > "Export CSV for Excel" or
+  "Export PDF".
+
+CHANGE THE DAILY EXCHANGE RATE (Admin)
+  Settings > Daily exchange rate > type the rate > "Save rate".
+
+CLOSE THE CASHIER SHIFT
+  Billing > "Close shift" > count and type the cash. The system shows
+  the difference between counted and expected money.
+
+
+----------------------------------------------------------------------
+7. THE 10 MODULES
+----------------------------------------------------------------------
+ 1. Menu             Categories, options, recipes, food cost, photos,
+                     seasonal items, automatic Sold Out, Happy Hour.
+ 2. Tables & Zones   Live status, seat, move, merge, split, QR cards.
+ 3. Orders & Kitchen Dine-in, takeaway, delivery, QR orders. Stations:
+                     Hot, Cold, Grill, Bar.
+ 4. Reservations     Phone or website booking, no double booking,
+                     automatic No-show.
+ 5. Billing          Split bills, mixed payments, USD and KHR, shifts,
+                     refunds, receipts.
+ 6. Inventory        Batches, expiry dates, suppliers, purchases, stock
+                     take, loss, low-stock alerts.
+ 7. Staff & Payroll  Profiles, schedule, attendance, leave, payslips,
+                     NSSF fields.
+ 8. Security         Users, roles, permissions, audit log, login history.
+ 9. Dashboard and    10 reports: Daily Sales, Item Sales and Food Cost,
+    Reports          Payments by Method, Order Types and Customers,
+                     Stock Loss and Waste, Current Stock Valuation,
+                     Staff Performance, Monthly VAT Summary (GDT style),
+                     VAT Sales Journal, End of Day.
+10. Promotions &     Percentage, amount, coupon, Happy Hour, buy 1 get 1,
+    Delivery         payment-method offers. Riders and tracking.
+
+
+----------------------------------------------------------------------
+8. IMPORTANT RULES
+----------------------------------------------------------------------
+BILL
+  Service charge = (food - discount) x 10%         dine-in only
+  VAT            = (food - discount + service
+                    + room + delivery) x 10%
+  TOTAL          = all of the above added together
+  KHR amounts are rounded to the nearest 100.
+
+DISCOUNTS
+  Only the best single offer is used, unless an offer is marked as
+  stackable. A manual discount above 10% needs the manager PIN.
+
+  Demo offers: Happy Hour 20% on coffee and beverages, 14:00-17:00.
+               Coupon WELCOME10, 10% from $15.
+               ABA Pay 5% from $10.
+               Mango Sticky Rice, buy 1 get 1 at weekends.
+
+MEMBERS (by total spent)
+  Silver from $100: 3%.   Gold from $300: 5%.   VIP from $1,000: 10%.
+  1 point for each $1 paid. 1 point = $0.02 when used.
+
+STOCK
+  The batch with the earliest expiry date is used first (FEFO).
+  Food cost % = ingredient cost / selling price x 100.
+
+RESERVATIONS
+  A table is held for 15 minutes, then becomes No-show.
+
+PAYROLL
+  Net salary = base + overtime + bonus + tips
+               - late - absence - NSSF - other deductions
+  A month is 26 working days of 8 hours. Overtime is paid x 1.5.
+
+MANAGER PIN IS NEEDED FOR
+  Removing sent dishes, cancelling sent orders, voiding bills, refunds,
+  and large discounts.
+
+An Admin can change most rates in Settings > Rules and rates.
+
+
+----------------------------------------------------------------------
+9. SAMPLE MENU (USD)
+----------------------------------------------------------------------
+Main Course   Fried Rice 4.00, Beef Noodle 5.00, Fish Amok 6.50,
+              Beef Lok Lak 6.00, Chicken Curry 5.50,
+              Grilled Pork with Rice 3.50, Kampot Pepper Prawns 9.50
+Appetizer     Green Papaya Salad 3.50, Fresh Spring Rolls 3.00,
+              Beef Skewers 4.00
+Soup          Samlor Korko 4.50, Sour Fish Soup 5.00
+Dessert       Mango Sticky Rice 3.00, Pumpkin Custard 2.75,
+              Khmer New Year Sweet Set 4.50 (seasonal)
+Coffee        Iced Coffee 2.00, Iced Latte 2.75, Hot Coffee 1.75
+Beverage      Orange Juice 2.50, Fresh Coconut 1.50, Lime Soda 1.75,
+              Coca-Cola 1.25, Draft Beer 1.50, Drinking Water 0.75
+Combo/Set     Khmer Lunch Set 7.50
+
+
+----------------------------------------------------------------------
+10. TECHNICAL DETAILS
+----------------------------------------------------------------------
+  Browser (React)  -->  Server (Node.js, Fastify)  -->  PostgreSQL 17
+
+Docker containers:
+  app      Website and server            http://localhost:8080
+  db       PostgreSQL database           localhost:5434
+  backup   Daily database backup, kept for 14 days
+
+Main folders:
+  client/              Screens
+  server/src/          Business rules and API
+  server/migrations/   Database tables (SQL)
+  docs/DATABASE.md     Database design and normalization
+  README.md            Setup, backup and restore
+  .env                 Private settings. Never share or upload it.
+
+Main tables, from the normalization document:
+  customer, staff, dining_table, orders, menu_item, order_detail
+Added for the full system, for example:
+  zone, recipe, ingredient, stock_batch, invoice, payment, cash_shift,
+  reservation, attendance, payslip, promotion, delivery, user_account,
+  audit_log
+
+Security: passwords and PINs are stored as scrypt hashes, access is
+checked on the server for every request, idle users are signed out after
+30 minutes, and audit log entries cannot be edited.
+
+
+----------------------------------------------------------------------
+11. PROBLEMS AND SOLUTIONS
+----------------------------------------------------------------------
+The page does not open
+  Start Docker Desktop, then run: docker compose up -d --wait
+  Check with: docker compose ps   (all three should say "healthy")
+
+"Account locked"
+  Wait 15 minutes, or ask an Admin to unlock it.
+
+The cashier cannot take a payment
+  Open a shift first: Billing > Open shift.
+
+A dish is Sold Out
+  An ingredient is not in stock. Receive goods in Inventory > Purchases.
+
+A table stays on Cleaning
+  Press the table > "Cleaning done, table is ready".
+
+A dish cannot be added to an order
+  The bill is already issued. Void it first (manager PIN).
+
+See error messages
+  docker compose logs app
+
+
+----------------------------------------------------------------------
+12. LIMITS
+----------------------------------------------------------------------
+- No bank is connected. The cashier confirms mobile payments by hand.
+- The KHQR code is a demo until a Bakong account is set, and it is not
+  certified by Bakong.
+- Confirm VAT and NSSF rates with GDT and NSSF before real use. Salary
+  tax and input VAT are not calculated.
+- Grab and Nham24 orders are typed in by staff.
+- Telegram alerts need your own bot and have not been tested.
+- One branch only.
+======================================================================

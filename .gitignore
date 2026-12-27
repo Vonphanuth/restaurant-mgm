@@ -1,0 +1,33 @@
+node_modules/
+dist/
+coverage/
+uploads/
+*.log
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+id_rsa*
+id_ed25519*
+*deploy_key*
+
+# Database dumps and data
+*.dump
+*.sql.gz
+*.bak
+*.backup
+backups/
+pgdata/
+*.sql
+!server/migrations/*.sql
+
+# Editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

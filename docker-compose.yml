@@ -1,0 +1,79 @@
+name: restaurant-mgm
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-restaurant_mgm}
+      TZ: Asia/Phnom_Penh
+    ports:
+      # Local tools only (pgAdmin, DBeaver). Avoids 27017 and 1521, which other containers use.
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    image: restaurant-mgm:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-restaurant}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-restaurant_mgm}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:3000"
+    volumes:
+      - uploads:/app/uploads
+    security_opt:
+      - no-new-privileges:true
+
+  # Daily database backup, kept for 14 days.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    init: true
+    depends_on:
+      app:
+        condition: service_healthy # otherwise the first backup would run before the tables exist
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-restaurant}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-restaurant_mgm}
+      TZ: Asia/Phnom_Penh
+    volumes:
+      - backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/restaurant_mgm_$$(date +%Y%m%d_%H%M%S).dump
+          if pg_dump -Fc -f "$$f.tmp"; then mv "$$f.tmp" "$$f"; echo "Backup written: $$f"; else rm -f "$$f.tmp"; echo "Backup failed"; fi
+          find /backups -name '*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name '*.dump' -mmin -1500 | grep -q ."]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+volumes:
+  db_data:
+  uploads:
+  backups:
